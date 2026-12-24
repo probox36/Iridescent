@@ -31,22 +31,40 @@ When no tint extension is present, the bundled palette is used, so the result is
 > cannot find its marker, and appends it at the end of the file — after our
 > import — so its opaque values win until `apply` moves us back into place.
 
+## Runtime
+
+The core ships twice, with identical behaviour:
+
+- `.py` — Python 3 standard library only, no third-party packages. This is the
+  target runtime; it needs nothing but `python3` (plus the `gsettings` CLI for
+  `refresh`). It imports no Node and no GNOME bindings.
+- `.mjs` — the original Node MVP, kept as the reference implementation.
+
+Both read the same `config.json`, write the same files and expose the same
+commands; their output is byte-identical (checked against the real `gtk.css`
+chain).
+
+```sh
+python3 bin/iridescence-transparency apply      # the Python core
+node    bin/iridescence-transparency.mjs apply  # the Node core
+```
+
 ## Layout
 
 ```
 themes/gtk.css        Fallback palette (libadwaita's own surface colors, untinted)
-surfaces.mjs          Which color symbols are surfaces; emission order
-source.mjs            Resolver: gtk.css + @import chain -> effective surface palette
-transparency.mjs      Pure transform: surface values -> alpha(), with solid re-injection
-config.mjs            JSON config (transparency percentage) + defaults
-install.mjs           Writes the stylesheet and manages the @import line
-flatpak.mjs           Adds/removes the Flatpak read grant for gtk-4.0
-refresh.mjs           Nudges running GTK apps to re-read the stylesheet
-cli.mjs               Commands: apply / disable / refresh / status / set
-bin/                  CLI entry point
-build.mjs             Standalone generator: dist/gtk-<preset>.css presets
+surfaces.py/.mjs      Which color symbols are surfaces; emission order
+source.py/.mjs        Resolver: gtk.css + @import chain -> effective surface palette
+transparency.py/.mjs  Pure transform: surface values -> alpha(), with solid re-injection
+config.py/.mjs        JSON config (transparency percentage) + defaults
+install.py/.mjs       Writes the stylesheet and manages the @import line
+flatpak.py/.mjs       Adds/removes the Flatpak read grant for gtk-4.0
+refresh.py/.mjs       Nudges running GTK apps to re-read the stylesheet
+cli.py/.mjs           Commands: apply / disable / refresh / status / set
+bin/                  CLI entry points: iridescence-transparency (python), *.mjs (node)
+build.py/.mjs         Standalone generator: dist/gtk-<preset>.css presets
 install.sh            Shell-only fallback installer (no config, no Flatpak step)
-tests/                Node test suite
+tests/                Node and Python test suites
 dist/                 Generated stylesheets (not committed by hand)
 ```
 
@@ -178,7 +196,8 @@ existing one) — the shell-only path, with no config file and no Flatpak step.
 ## Test
 
 ```sh
-npm test          # or: node --test
+npm test                                                        # or: node --test
+python3 -m unittest discover -s tests -p 'test_*.py' -t .
 ```
 
 ## Notes
@@ -192,5 +211,5 @@ npm test          # or: node --test
 - The resolver ignores its own generated stylesheet when it finds it in the
   `@import` chain. It has to: the file lives in the chain it reads, so treating
   it as input would wrap another `alpha()` around the previous run every time.
-- The Node runtime is a deliberate MVP choice; the core is meant to be ported to
-  a Python 3 stdlib equivalent later, keeping the same config and CLI contract.
+- The Python core is the target runtime and the Node one is kept as the
+  reference implementation; they share the config file and the CLI contract.
