@@ -4,7 +4,7 @@
 // It only turns the named surface colors into translucent fills and re-injects
 // the opaque copies where readability needs them. No tint, outlines or shadows.
 
-const SURFACES = /^(?:window_bg|view_bg|headerbar_(?:bg|backdrop)|(?:secondary_)?sidebar_(?:bg|backdrop))_color$/;
+import {SURFACES} from './surfaces.mjs';
 
 // null keeps the source untouched (fully opaque).
 export const OPACITY = {opaque: null, airy: 65, dense: 90};
