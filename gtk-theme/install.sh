@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs a generated Iridescence GTK transparency preset as a separate file
-# and adds one @import line to ~/.config/gtk-4.0/gtk.css.
+# and adds one @import line (after the last existing import) to
+# ~/.config/gtk-4.0/gtk.css.
 #
 # Usage: ./install.sh [airy|dense|opaque]   (default: airy)
 set -euo pipefail
@@ -33,8 +34,20 @@ touch "$main"
 if grep -qF "$marker" "$main"; then
     echo "Import already present in $main"
 else
+    # Insert after the last @import: GTK resolves @define-color last-wins, so a
+    # tint extension imported after us would override our alpha() values.
     tmp="$(mktemp "$gtkdir/.gtk.css.XXXXXX")"
-    printf '%s\n' "$line" | cat - "$main" > "$tmp" && mv "$tmp" "$main"
+    awk -v line="$line" '
+        { row[NR] = $0 }
+        /^[[:space:]]*@import/ { last = NR }
+        END {
+            for (i = 1; i <= NR; i++) {
+                print row[i]
+                if (i == last) print line
+            }
+            if (last == 0) print line
+        }
+    ' "$main" > "$tmp" && mv "$tmp" "$main"
     echo "Added import to $main"
 fi
 

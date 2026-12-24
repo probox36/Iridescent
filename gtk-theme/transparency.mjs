@@ -12,7 +12,7 @@ export const OPACITY = {opaque: null, airy: 65, dense: 90};
 export function makeTransparentStyles(source, opacity = 65) {
     if (opacity === null || opacity === undefined)
         return source;
-    if (![65, 90].includes(opacity))
+    if (!Number.isInteger(opacity) || opacity < 0 || opacity > 100)
         throw new Error(`Unknown transparency preset: ${opacity}`);
     return source.replace(/@define-color (\w+) ([^;]+);/g, (declaration, name, color) => {
         // Composite the card fill over a solid window so cards never go see-through.

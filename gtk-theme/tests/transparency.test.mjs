@@ -46,5 +46,5 @@ test('every referenced solid color is defined', () => {
 });
 
 test('rejects an unknown opacity', () => {
-    assert.throws(() => makeTransparentStyles(source, 50), /Unknown transparency preset/);
+    assert.throws(() => makeTransparentStyles(source, 150), /Unknown transparency preset/);
 });

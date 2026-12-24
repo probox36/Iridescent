@@ -2,6 +2,9 @@
   "name": "iridescence-gtk-transparency",
   "private": true,
   "type": "module",
+  "bin": {
+    "iridescence-transparency": "bin/iridescence-transparency.mjs"
+  },
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test"
