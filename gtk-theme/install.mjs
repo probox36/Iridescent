@@ -7,6 +7,11 @@ import path from 'node:path';
 
 export const MARKER = '/* iridescence-transparency */';
 
+// First line of the generated stylesheet. The resolver uses it to recognise —
+// and skip — its own output when it shows up in the @import chain.
+export const GENERATED = 'Iridescence transparency — generated';
+export const HEADER = `/* ${GENERATED}. Do not edit by hand. */\n`;
+
 export function configHome() {
     return process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
 }

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {readWithImports, extractManaged, resolvePalette} from '../source.mjs';
+import {HEADER} from '../install.mjs';
 
 function fixture(files) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iridescence-src-'));
@@ -65,4 +66,26 @@ test('resolvePalette falls back to the bundled palette when the entry is missing
     const {palette, found} = resolvePalette({entry: '/nonexistent/gtk.css'});
     assert.equal(found, false);
     assert.match(palette, /@define-color window_bg_color #fafafb;/);
+});
+
+const GENERATED_LOOKALIKE = `${HEADER}@define-color iridescence_solid_window_bg_color alpha(#fafafb, 0.7);
+@define-color window_bg_color alpha(#fafafb, 0.7);
+popover { --window-bg-color: @iridescence_solid_window_bg_color; }
+`;
+
+test('readWithImports skips the generated stylesheet', () => {
+    const dir = fixture({'iridescence-transparency.css': GENERATED_LOOKALIKE});
+    assert.equal(readWithImports(path.join(dir, 'iridescence-transparency.css')), '');
+});
+
+test('resolvePalette ignores its own output, so apply cannot compound alpha()', () => {
+    const dir = fixture({
+        'gtk.css': '@import url("custom-accent.css");\n@import url("iridescence-transparency.css");\n',
+        'custom-accent.css': TINTED,
+        'iridescence-transparency.css': GENERATED_LOOKALIKE,
+    });
+    const {palette} = resolvePalette({entry: path.join(dir, 'gtk.css')});
+    assert.match(palette, /@define-color window_bg_color mix\(#fafafb, @accent_bg_color, 0\.12\);/);
+    assert.doesNotMatch(palette, /alpha\(/);
+    assert.doesNotMatch(palette, /iridescence_solid/);
 });

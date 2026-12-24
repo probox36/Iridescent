@@ -26,7 +26,10 @@ When no tint extension is present, the bundled palette is used, so the result is
 **transparent Adwaita**. Tint scaling, outlines and shadows are not included.
 
 > Re-run `apply` after changing the accent or tint strength, so the baked values
-> follow the new palette.
+> follow the new palette. Also re-run it if the tint extension's marker block is
+> ever missing from `gtk.css`: the extension rebuilds that block only when it
+> cannot find its marker, and appends it at the end of the file — after our
+> import — so its opaque values win until `apply` moves us back into place.
 
 ## Layout
 
@@ -186,5 +189,8 @@ npm test          # or: node --test
   injected purely at runtime with no stylesheet file.
 - Transparency is visible because the compositor shows the wallpaper behind the
   window. Blur is a separate concern (e.g. Blur My Shell) and is not part of this.
+- The resolver ignores its own generated stylesheet when it finds it in the
+  `@import` chain. It has to: the file lives in the chain it reads, so treating
+  it as input would wrap another `alpha()` around the previous run every time.
 - The Node runtime is a deliberate MVP choice; the core is meant to be ported to
   a Python 3 stdlib equivalent later, keeping the same config and CLI contract.

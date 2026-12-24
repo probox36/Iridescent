@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MANAGED, isManaged} from './surfaces.mjs';
+import {GENERATED} from './install.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const IMPORT = /@import\s+(?:url\(\s*)?(["']?)([^"'()\s]+)\1\s*\)?\s*;/g;
@@ -23,6 +24,8 @@ export function defaultEntry() {
 
 // Read a stylesheet and inline its @import chain, preserving cascade order.
 // Paths are resolved relative to the importing file; file:// URIs are accepted.
+// Our own generated stylesheet is skipped: it sits in the same chain, so reading
+// it back would wrap another alpha() around the previous run's result.
 export function readWithImports(filePath, seen = new Set()) {
     const resolved = path.resolve(filePath);
     if (seen.has(resolved)) return '';
@@ -33,6 +36,7 @@ export function readWithImports(filePath, seen = new Set()) {
     } catch {
         return '';
     }
+    if (text.includes(GENERATED)) return '';
     return text.replace(IMPORT, (_match, _quote, target) => {
         const imported = target.startsWith('file://') ? fileURLToPath(target) : path.resolve(path.dirname(resolved), target);
         return readWithImports(imported, seen);

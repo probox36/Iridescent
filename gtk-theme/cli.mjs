@@ -5,14 +5,12 @@ import fs from 'node:fs';
 import {loadConfig, saveConfig, configPath} from './config.mjs';
 import {resolvePalette, defaultEntry} from './source.mjs';
 import {makeTransparentStyles} from './transparency.mjs';
-import {setImport, writeStylesheet, clearStylesheet, stylesheetPath, gtkCssPath} from './install.mjs';
+import {setImport, writeStylesheet, clearStylesheet, stylesheetPath, gtkCssPath, HEADER} from './install.mjs';
 import {setFlatpakAccess, flatpakAvailable, flatpakPaths, GRANT} from './flatpak.mjs';
 
 // Nudge running apps to re-read the stylesheet; kept separate from apply, so
 // rendering never changes system settings on its own.
 export {refresh} from './refresh.mjs';
-
-const HEADER = '/* Iridescence transparency — generated. Do not edit by hand. */\n';
 
 function flatpakStep(enabled, log) {
     const paths = flatpakPaths();
