@@ -1,7 +1,7 @@
 # Iridescence GTK transparency (static)
 
 Standalone, Shell-free extraction of Iridescence's GTK4/libadwaita
-**transparency**. It is a plain stylesheet plus a small Node core: no GNOME
+**transparency**. It is a plain stylesheet plus a small Python 3 core: no GNOME
 Shell, no extension, no daemon.
 
 Windows, views and headerbars become translucent so the wallpaper shows through,
@@ -33,38 +33,25 @@ When no tint extension is present, the bundled palette is used, so the result is
 
 ## Runtime
 
-The core ships twice, with identical behaviour:
-
-- `.py` — Python 3 standard library only, no third-party packages. This is the
-  target runtime; it needs nothing but `python3` (plus the `gsettings` CLI for
-  `refresh`). It imports no Node and no GNOME bindings.
-- `.mjs` — the original Node MVP, kept as the reference implementation.
-
-Both read the same `config.json`, write the same files and expose the same
-commands; their output is byte-identical (checked against the real `gtk.css`
-chain).
-
-```sh
-python3 bin/iridescence-transparency apply      # the Python core
-node    bin/iridescence-transparency.mjs apply  # the Node core
-```
+Python 3 standard library only — no third-party packages, no Node, no GNOME
+bindings. The single external command used is `gsettings`, for `refresh`.
 
 ## Layout
 
 ```
+bin/iridescence-transparency  CLI entry point
+surfaces.py           Which color symbols are surfaces; emission order
+source.py             Resolver: gtk.css + @import chain -> effective surface palette
+transparency.py       Pure transform: surface values -> alpha(), with solid re-injection
+config.py             JSON config (transparency percentage) + defaults
+install.py            Writes the stylesheet and manages the @import line
+flatpak.py            Adds/removes the Flatpak read grant for gtk-4.0
+refresh.py            Nudges running GTK apps to re-read the stylesheet
+cli.py                Commands: apply / disable / refresh / status / set
+build.py              Standalone generator: dist/gtk-<preset>.css presets
 themes/gtk.css        Fallback palette (libadwaita's own surface colors, untinted)
-surfaces.py/.mjs      Which color symbols are surfaces; emission order
-source.py/.mjs        Resolver: gtk.css + @import chain -> effective surface palette
-transparency.py/.mjs  Pure transform: surface values -> alpha(), with solid re-injection
-config.py/.mjs        JSON config (transparency percentage) + defaults
-install.py/.mjs       Writes the stylesheet and manages the @import line
-flatpak.py/.mjs       Adds/removes the Flatpak read grant for gtk-4.0
-refresh.py/.mjs       Nudges running GTK apps to re-read the stylesheet
-cli.py/.mjs           Commands: apply / disable / refresh / status / set
-bin/                  CLI entry points: iridescence-transparency (python), *.mjs (node)
-build.py/.mjs         Standalone generator: dist/gtk-<preset>.css presets
 install.sh            Shell-only fallback installer (no config, no Flatpak step)
-tests/                Node and Python test suites
+tests/                Python test suite
 dist/                 Generated stylesheets (not committed by hand)
 ```
 
@@ -85,11 +72,11 @@ default `{"transparency": 35}` is used, and `set` creates it.
 ## CLI
 
 ```sh
-node bin/iridescence-transparency.mjs apply     # write the stylesheet + add the @import
-node bin/iridescence-transparency.mjs status    # show config, install state, flatpak/source
-node bin/iridescence-transparency.mjs set transparency 20
-node bin/iridescence-transparency.mjs refresh   # make running apps re-read the stylesheet
-node bin/iridescence-transparency.mjs disable   # remove the @import and the Flatpak grant
+bin/iridescence-transparency apply     # write the stylesheet + add the @import
+bin/iridescence-transparency status    # show config, install state, flatpak/source
+bin/iridescence-transparency set transparency 20
+bin/iridescence-transparency refresh   # make running apps re-read the stylesheet
+bin/iridescence-transparency disable   # remove the @import and the Flatpak grant
 ```
 
 `apply` resolves the current palette, writes
@@ -133,9 +120,9 @@ and is never fatal to the rest of `apply`. Apps need one restart to pick it up.
 Turn the effect on and set a level:
 
 ```sh
-node bin/iridescence-transparency.mjs set transparency 20   # writes config.json
-node bin/iridescence-transparency.mjs apply                 # renders + installs
-node bin/iridescence-transparency.mjs refresh               # applies to running apps now
+bin/iridescence-transparency set transparency 20   # writes config.json
+bin/iridescence-transparency apply                 # renders + installs
+bin/iridescence-transparency refresh               # applies to running apps now
 ```
 
 `set` only writes the config; `apply` is what renders the stylesheet. Editing
@@ -147,7 +134,7 @@ own yet; that is a separate, later piece.
 Turn it off (rollback) — `disable`:
 
 ```sh
-node bin/iridescence-transparency.mjs disable
+bin/iridescence-transparency disable
 ```
 
 | what | what happens |
@@ -168,7 +155,7 @@ as a stub — so `installed:` alone does not mean the effect is active.
 Full removal (there is no `uninstall` command yet — do it by hand):
 
 ```sh
-node bin/iridescence-transparency.mjs disable
+bin/iridescence-transparency disable
 rm ~/.config/gtk-4.0/iridescence-transparency.css
 rm -r ~/.config/iridescence-transparency
 ```
@@ -180,8 +167,8 @@ where our import used to be — the edit is line-based, not a byte-exact restore
 ## Build (standalone presets)
 
 ```sh
-node build.mjs                 # resolve from ~/.config/gtk-4.0/gtk.css
-node build.mjs path/to/gtk.css # or an explicit entry point
+make build                        # or: python3 build.py
+python3 build.py path/to/gtk.css  # or an explicit entry point
 ```
 
 | File | Surface alpha |
@@ -196,7 +183,7 @@ existing one) — the shell-only path, with no config file and no Flatpak step.
 ## Test
 
 ```sh
-npm test                                                        # or: node --test
+make test                                                       # or the command below
 python3 -m unittest discover -s tests -p 'test_*.py' -t .
 ```
 
@@ -211,5 +198,5 @@ python3 -m unittest discover -s tests -p 'test_*.py' -t .
 - The resolver ignores its own generated stylesheet when it finds it in the
   `@import` chain. It has to: the file lives in the chain it reads, so treating
   it as input would wrap another `alpha()` around the previous run every time.
-- The Python core is the target runtime and the Node one is kept as the
-  reference implementation; they share the config file and the CLI contract.
+- Python 3 standard library only. The core is a port of the original
+  extension's transparency step, which is why the GPL-3 LICENSE is kept.

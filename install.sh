@@ -11,7 +11,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src="$here/dist/gtk-$preset.css"
 if [ ! -f "$src" ]; then
     echo "Unknown preset: $preset (expected one of: airy, dense, opaque)." >&2
-    echo "Run 'node build.mjs' first if dist/ is missing." >&2
+    echo "Run 'make build' first if dist/ is missing." >&2
     exit 1
 fi
 
