@@ -38,7 +38,8 @@ transparency.mjs      Pure transform: surface values -> alpha(), with solid re-i
 config.mjs            JSON config (transparency percentage) + defaults
 install.mjs           Writes the stylesheet and manages the @import line
 flatpak.mjs           Adds/removes the Flatpak read grant for gtk-4.0
-cli.mjs               Commands: apply / disable / status / set
+refresh.mjs           Nudges running GTK apps to re-read the stylesheet
+cli.mjs               Commands: apply / disable / refresh / status / set
 bin/                  CLI entry point
 build.mjs             Standalone generator: dist/gtk-<preset>.css presets
 install.sh            Shell-only fallback installer (no config, no Flatpak step)
@@ -66,6 +67,7 @@ default `{"transparency": 35}` is used, and `set` creates it.
 node bin/iridescence-transparency.mjs apply     # write the stylesheet + add the @import
 node bin/iridescence-transparency.mjs status    # show config, install state, flatpak/source
 node bin/iridescence-transparency.mjs set transparency 20
+node bin/iridescence-transparency.mjs refresh   # make running apps re-read the stylesheet
 node bin/iridescence-transparency.mjs disable   # remove the @import and the Flatpak grant
 ```
 
@@ -78,9 +80,22 @@ the `alpha(...)` values we re-declare. It is idempotent: re-running replaces the
 stylesheet and rewrites the same single import line. A user-managed `gtk.css`
 symlink is refused rather than clobbered.
 
-**Log out and back in** (or restart apps) after a change — GTK caches its
-stylesheet and a running app will not refresh on its own. This is the manual
-equivalent of the original extension's High Contrast refresh trick.
+### Applying to already-running apps
+
+GTK reads `gtk.css` once at startup and does not watch the file, so a
+regenerated stylesheet stays invisible until an app restarts. `refresh` forces
+the re-read: it flips `org.gnome.desktop.a11y.interface high-contrast` away and
+back 200 ms later, and every running GTK app reloads its theme provider in
+response. The setting is left exactly as it was found — `refresh` reads it first
+and restores it even if the flip fails. `apply` never does this on its own.
+
+The cost is a brief flash in every GTK app while the theme reloads. Logging out
+and back in (or restarting a single app) is the flash-free alternative.
+
+Measured on a live sandboxed app (Extension Manager, GNOME 51 runtime): one
+`refresh` makes it re-parse the stylesheet, so this reaches Flatpak apps too.
+Pulsing `color-scheme` works as well, but high contrast is used instead because a
+tint extension reacts to `color-scheme` and would re-render while we pulse it.
 
 ### Flatpak apps
 
@@ -99,11 +114,14 @@ Turn the effect on and set a level:
 ```sh
 node bin/iridescence-transparency.mjs set transparency 20   # writes config.json
 node bin/iridescence-transparency.mjs apply                 # renders + installs
+node bin/iridescence-transparency.mjs refresh               # applies to running apps now
 ```
 
 `set` only writes the config; `apply` is what renders the stylesheet. Editing
-`config.json` by hand works too — run `apply` afterwards. Nothing re-renders on
-its own yet; that is a separate, later piece.
+`config.json` by hand works too — run `apply` afterwards. Neither command
+touches system settings, so already-running apps pick the change up only on
+restart — unless you also run `refresh` (see above). Nothing re-renders on its
+own yet; that is a separate, later piece.
 
 Turn it off (rollback) — `disable`:
 
